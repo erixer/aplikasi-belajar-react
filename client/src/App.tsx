@@ -91,7 +91,7 @@ function PreviewPanel({ preview }: { preview: ReturnType<typeof useExecPreview> 
     <div>
       <div className="preview-scope overflow-hidden rounded-lg border border-[var(--border)]" style={{ minHeight: 110 }}>
         {preview.html ? (
-          <div className="p-3" inert dangerouslySetInnerHTML={{ __html: preview.html }} />
+          <div className="p-3" dangerouslySetInnerHTML={{ __html: preview.html }} />
         ) : (
           <p className="p-3" style={{ color: "#64748b" }}>
             {preview.loading
