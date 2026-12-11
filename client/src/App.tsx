@@ -8,6 +8,7 @@
 // client/src/mini-react.ts): "Jalankan" shows the rendered result,
 // "Periksa jawaban" runs the exercise's interaction checks against
 // the live render. Progress, drafts, and check results live in
+// localStorage (see client/src/api.ts).
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
