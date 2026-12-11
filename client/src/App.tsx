@@ -36,11 +36,20 @@ ALL_LESSONS,
 PLAYGROUND_ID,
 PLAYGROUND_STARTER,
 SESSIONS,
+type CheckStep,
 type Exercise,
 type Lesson,
 type Session,
 } from "./curriculum";
-import { runChecks, runPreview, type CheckOutcome, type ExecResult } from "./exec";
+import {
+compileComponent,
+createLiveSession,
+mountLive,
+type ExecOutcome,
+type LiveSession,
+} from "./mini-react";
+
+type CheckOutcome = ExecOutcome;
 
 type View =
   | { kind: "home" }
@@ -48,57 +57,105 @@ type View =
   | { kind: "playground" };
 
 // ---------------------------------------------------------------------------
-// Preview state: HTML rendered by the server mini-renderer.
+// Live preview: the learner component is mounted as real, interactive DOM,
+// so typing/clicking in the preview runs handlers, updates state, and
+// re-renders — exactly like React. (The old preview rendered static HTML
+// once, so typed text never reached state.)
 // ---------------------------------------------------------------------------
 
-function useExecPreview() {
-  const [html, setHtml] = useState<string | null>(null);
+function useLivePreview() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const liveRef = useRef<LiveSession | null>(null);
+  const unmountRef = useRef<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  const applyResult = useCallback((result: ExecResult) => {
-    setHtml(result.html ? result.html : null);
-    setError(result.error);
+  const clear = useCallback(() => {
+    unmountRef.current?.();
+    unmountRef.current = null;
+    liveRef.current = null;
+    if (containerRef.current) containerRef.current.replaceChildren();
+    setError(null);
+    setMounted(false);
   }, []);
 
   const run = useCallback(
-    async (code: string): Promise<ExecResult | null> => {
+    async (code: string): Promise<boolean> => {
       setLoading(true);
+      setError(null);
       try {
-        const result = await runPreview(code);
-        applyResult(result);
-        return result;
-      } catch {
-        setError("Pratinjau gagal dimuat. Coba lagi sebentar.");
-        return null;
+        clear();
+        const compiled = compileComponent(code);
+        if (compiled.error || !compiled.component) {
+          setError(compiled.error ?? "Kode tidak bisa dijalankan.");
+          return false;
+        }
+        // The container only exists once the preview panel is rendered;
+        // give React a chance to mount it (e.g. CodeExample opens the
+        // panel in the same click that starts the run).
+        let container = containerRef.current;
+        if (!container) {
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          container = containerRef.current;
+        }
+        if (!container) return false;
+        const live = createLiveSession(compiled.component, code);
+        liveRef.current = live;
+        unmountRef.current = mountLive(container, live, (message) => setError(message));
+        live.renderSync();
+        setMounted(true);
+        await live.refresh();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        return false;
       } finally {
         setLoading(false);
       }
     },
-    [applyResult],
+    [clear],
   );
 
-  const clear = useCallback(() => {
-    setHtml(null);
-    setError(null);
-  }, []);
+  // Runs the exercise checks against the same live session the learner
+  // sees, so the preview shows the state left by the check steps.
+  const check = useCallback(
+    async (code: string, steps: CheckStep[]): Promise<CheckOutcome[] | null> => {
+      if (!liveRef.current || liveRef.current.code !== code) {
+        const ok = await run(code);
+        if (!ok) return null;
+      }
+      const live = liveRef.current;
+      if (!live) return null;
+      try {
+        return await live.runSteps(steps);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        return null;
+      }
+    },
+    [run],
+  );
 
-  return { html, error, loading, run, applyResult, clear };
+  return { containerRef, error, loading, mounted, run, check, clear };
 }
 
-function PreviewPanel({ preview }: { preview: ReturnType<typeof useExecPreview> }) {
+function PreviewPanel({ preview }: { preview: ReturnType<typeof useLivePreview> }) {
   return (
     <div>
       <div className="preview-scope overflow-hidden rounded-lg border border-[var(--border)]" style={{ minHeight: 110 }}>
-        {preview.html ? (
-          <div className="p-3" dangerouslySetInnerHTML={{ __html: preview.html }} />
-        ) : (
+        {!preview.mounted && (
           <p className="p-3" style={{ color: "#64748b" }}>
             {preview.loading
               ? "Menjalankan kodemu…"
               : "Pratinjau kosong — tekan Jalankan untuk melihat hasil render kodemu di sini."}
           </p>
         )}
+        {/* The container must stay empty of React children: the live
+            preview owns this div and rebuilds it with replaceChildren().
+            If React children lived inside it, React would later try to
+            remove nodes it no longer owns and crash the whole app. */}
+        <div ref={preview.containerRef} className="p-3" />
       </div>
       {preview.error && (
         <p role="alert" className="mt-2 flex items-start gap-2 text-sm text-[var(--bad)]">
@@ -128,8 +185,16 @@ function handleTabKey(event: ReactKeyboardEvent<HTMLTextAreaElement>, code: stri
 // ---------------------------------------------------------------------------
 
 function CodeExample({ title, code }: { title: string; code: string }) {
-  const preview = useExecPreview();
+  const preview = useLivePreview();
   const [open, setOpen] = useState(false);
+
+  // Run after the panel mounts: the preview container does not exist
+  // until `open` renders it, so starting the run in the click handler
+  // would find no container to mount into.
+  useEffect(() => {
+    if (open) void preview.run(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open ]);
 
   return (
     <div className="mt-4">
@@ -139,8 +204,8 @@ function CodeExample({ title, code }: { title: string; code: string }) {
         type="button"
         className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium"
         onClick={() => {
-          setOpen(true);
-          void preview.run(code);
+          if (open) void preview.run(code);
+          else setOpen(true);
         }}
         disabled={preview.loading}
       >
@@ -173,7 +238,7 @@ function ExerciseRunner({
   const [outcomes, setOutcomes] = useState<CheckOutcome[] | null>(null);
   const [checking, setChecking] = useState(false);
   const [showHints, setShowHints] = useState(false);
-  const preview = useExecPreview();
+  const preview = useLivePreview();
 
   const saveDraft = useMutation({
     mutationFn: async (value: string) => await api.saveDraft({ exerciseId: exercise.id, code: value }),
@@ -202,15 +267,14 @@ function ExerciseRunner({
     setChecking(true);
     setOutcomes(null);
     try {
-      const result = await runChecks(code, exercise.checks);
-      preview.applyResult(result);
-      if (!result.error) {
-        setOutcomes(result.outcomes);
-        const passed = result.outcomes.length > 0 && result.outcomes.every((o) => o.status !== "fail");
+      const outcomes = await preview.check(code, exercise.checks);
+      if (outcomes) {
+        setOutcomes(outcomes);
+        const passed = outcomes.length > 0 && outcomes.every((o) => o.status !== "fail");
         if (passed !== savedPassed) recordResult.mutate(passed);
       }
     } catch {
-      preview.applyResult({ html: "", error: "Pemeriksaan gagal dijalankan. Coba lagi sebentar.", outcomes: [] });
+      // The error is already shown in the preview panel.
     }
     setChecking(false);
   };
@@ -303,7 +367,7 @@ function ExerciseRunner({
 
       <div className="mt-4">
         <p className="mb-1.5 font-mono text-xs text-[var(--dim)]">
-          Pratinjau hasil render — untuk menguji ketik/klik, pakai tombol Periksa jawaban
+          Pratinjau hasil render — ketik dan klik langsung di sini; Periksa jawaban menjalankan langkah pemeriksaannya
         </p>
         <PreviewPanel preview={preview} />
       </div>
@@ -575,7 +639,7 @@ function SessionView({
 function PlaygroundView({ state, onBack }: { state: State; onBack: () => void }) {
   const saved = state.drafts.find((d) => d.exerciseId === PLAYGROUND_ID)?.code;
   const [code, setCode] = useState(saved ?? PLAYGROUND_STARTER);
-  const preview = useExecPreview();
+  const preview = useLivePreview();
 
   const saveDraft = useMutation({
     mutationFn: async (value: string) => await api.saveDraft({ exerciseId: PLAYGROUND_ID, code: value }),
