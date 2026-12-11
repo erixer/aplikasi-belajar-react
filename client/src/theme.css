@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --font-sans: "Sora", ui-sans-system, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #edf2f5;
+  --surface: #ffffff;
+  --surface-2: #f4f8fa;
+  --text: #0d1b24;
+  --dim: #57707f;
+  --border: #d3dfe6;
+  --accent: #0284c7;
+  --accent-soft: #e0f2fe;
+  --on-accent: #ffffff;
+  --good: #059669;
+  --bad: #e11d48;
+  --warn: #d97706;
+  --code-bg: #0b1220;
+  --code-text: #d7e9f5;
+  --code-dim: #647d8f;
+  --radius: 12px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface-2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f14;
+    --surface: #111820;
+    --surface-2: #0d141c;
+    --text: #e8f1f5;
+    --dim: #8fa3b0;
+    --border: #22303d;
+    --accent: #22d3ee;
+    --accent-soft: #0e2a33;
+    --on-accent: #032630;
+    --good: #34d399;
+    --bad: #fb7185;
+    --warn: #fbbf24;
+    --code-bg: #070c14;
+    --code-text: #d7e9f5;
+    --code-dim: #5b7285;
+  }
+}
+
+/* Phone tap targets: at least 32px tall. */
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+  body {
+    font-family: var(--font-sans);
+  }
+}
+
+/* The live preview hosts the learner's own app: give it a neutral,
+   predictable canvas regardless of the artifact's color scheme. */
+.preview-scope {
+  background: #ffffff;
+  color: #111827;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.preview-scope input,
+.preview-scope select,
+.preview-scope textarea,
+.preview-scope button {
+  font: inherit;
+  color: inherit;
+}
+.preview-scope input,
+.preview-scope select,
+.preview-scope textarea {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: #ffffff;
+}
+.preview-scope button {
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  padding: 4px 12px;
+  background: #f1f5f9;
+  cursor: pointer;
+}
+.preview-scope h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 10px 0 6px;
+}
+.preview-scope p {
+  margin: 6px 0;
+}
+.preview-scope ul {
+  list-style: disc;
+  padding-left: 22px;
+  margin: 6px 0;
+}
+.preview-scope label {
+  display: inline-block;
+  margin-right: 8px;
+  font-weight: 500;
+}
+
+/* Code editor textarea: dark in both schemes, like a real editor. */
+.code-editor {
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 2;
+  caret-color: var(--accent);
+}
+.code-editor::placeholder {
+  color: var(--code-dim);
+}
+.code-block {
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=Aplikasi Belajar React (standalone, port 3003)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=user
+WorkingDirectory=/data/home/belajar-react
+Environment=HOME=/data/home
+Environment=PORT=3003
+ExecStart=/usr/local/bin/bun server.ts
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
