@@ -1,6 +1,10 @@
 # Aplikasi Belajar — React & AI Engineer Python (Versi Standalone Publik)
 
-Dua jalur belajar untuk Ahmad, dipilih lewat tab di beranda:
+Dua jalur belajar untuk Ahmad, dipilih lewat tab di beranda. Setiap modul
+tampil sebagai kartu di beranda (nomor, status, tujuan, pratinjau pelajaran,
+jumlah pelajaran/latihan, estimasi waktu, jadwal, progres); klik kartu
+membuka detail modul berisi ringkasan, daftar "Isi modul", lalu "Materi
+lengkap" semua pelajaran, plus navigasi modul sebelumnya/berikutnya.
 
 - **React** (1 minggu): 8 sesi, 23 pelajaran, 22 latihan
 kode — dari `useState` dan form (`handleChange`, `handleSubmit`, `htmlFor`)
