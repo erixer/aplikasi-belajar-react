@@ -1,11 +1,24 @@
-# Aplikasi Belajar React — Versi Standalone (Publik)
+# Aplikasi Belajar — React & AI Engineer Python (Versi Standalone Publik)
 
-Aplikasi belajar React 1 minggu untuk Ahmad: 8 sesi, 23 pelajaran, 22 latihan
+Dua jalur belajar untuk Ahmad, dipilih lewat tab di beranda:
+
+- **React** (1 minggu): 8 sesi, 23 pelajaran, 22 latihan
 kode — dari `useState` dan form (`handleChange`, `handleSubmit`, `htmlFor`)
 sampai list/`map`/`key`, fetch `useEffect`, pagination, cart, dan simulasi
 livecode 60 menit dengan timer. Setiap latihan punya editor kode di dalam
 aplikasi: tombol **Jalankan** merender hasil kodemu, **Periksa jawaban**
 menguji perilaku aplikasimu sungguhan (mengetik, klik, submit).
+
+- **AI Engineer dengan Python** (sampai mahir): 10 fase, 33 pelajaran,
+  32 latihan — fondasi Python, matematika & data, ML klasik dari nol,
+  deep learning dari nol (termasuk backpropagation XOR), NLP & embedding,
+  LLM engineering, RAG, AI agents, produksi/MLOps, dan capstone asisten
+  RAG + tool plus simulasi interview. Setiap latihan punya editor Python
+  yang benar-benar menjalankan kodemu di browser (interpreter Skulpt
+  di-vendor lokal di `client/public/`, dimuat malas saat jalur AI dibuka —
+  tanpa API key, tanpa biaya, bisa offline setelah termuat) dan
+  **Periksa jawaban** memeriksa output programmu. Bagian LLM disimulasikan
+  lokal dengan mock berbentuk API sungguhan. Ada juga Latihan Bebas Python.
 
 Jadwal: Jumat malam 22.00–00.00 (Fondasi Form), Sabtu–Minggu 09.00–11.00,
 Senin–Jumat 22.00–00.00.
@@ -61,10 +74,14 @@ Cek status: `instabox exec dev 'systemctl status belajar-react --no-pager'`.
 
 ```
 client/src/
-  App.tsx        UI: home, sesi, pelajaran, editor latihan, timer livecode
-  curriculum.ts  8 sesi / 23 pelajaran / 22 latihan (materi Bahasa Indonesia)
+  App.tsx        UI: tab jalur, home, sesi/fase, pelajaran, editor, timer
+  curriculum.ts  jalur React: 8 sesi / 23 pelajaran / 22 latihan
+  curriculum-ai.ts (+ -1/-2/-3)  jalur AI: 10 fase / 33 pelajaran / 32 latihan
   mini-react.ts  renderer mini-React + pemeriksaan latihan (jalan di browser)
-  exec.ts        Jalankan / Periksa jawaban via mini-react
+  python.ts      runner Python via Skulpt + pemeriksaan output latihan
+client/public/   skulpt.min.js + skulpt-stdlib.js (vendor, disalin saat build)
+tests/           harness verifikasi kurikulum AI (bun tests/run-ai-checks.ts)
+                 + solusi acuan (hanya untuk tes, tidak diimpor aplikasi)
   api.ts         state (progres, draf, hasil) di localStorage
   theme.css      Tailwind v4 + variabel tema
 server.ts        server file statis Bun (port 3003)
@@ -75,5 +92,5 @@ belajar-react.service  unit systemd untuk InstaBox dev
 ## Catatan keamanan
 
 Kode yang diketik pengguna hanya dieksekusi di browsernya sendiri
-(`new Function` di dalam halaman). Jangan menambahkan endpoint
-eksekusi kode di server — URL ini publik.
+(React via `new Function`, Python via interpreter Skulpt). Jangan
+menambahkan endpoint eksekusi kode di server — URL ini publik.

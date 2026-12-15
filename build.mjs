@@ -1,6 +1,6 @@
 // Build client React menjadi file statis di client/dist + index.html.
 import tailwindPlugin from "bun-plugin-tailwind";
-import { writeFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 
 const result = await Bun.build({
   entrypoints: ["./client/src/main.tsx"],
@@ -26,7 +26,7 @@ writeFileSync(
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./main.css" />
-    <title>Aplikasi Belajar React</title>
+    <title>Aplikasi Belajar — React & AI Engineer</title>
     <script src="./main.js" type="module"></script>
   </head>
   <body>
@@ -35,5 +35,11 @@ writeFileSync(
 </html>
 `,
 );
+
+// Interpreter Python (Skulpt) di-vendor lokal agar jalur AI Engineer
+// bisa jalan offline di HP tanpa CDN/API key.
+for (const f of ["skulpt.min.js", "skulpt-stdlib.js"]) {
+  copyFileSync(`./client/public/${f}`, `./client/dist/${f}`);
+}
 
 console.log("Build selesai: client/dist/");
